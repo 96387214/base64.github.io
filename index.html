@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片 ↔ Base64 互转工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+
+        /* 星空背景 */
+        body {
+            padding: 20px;
+            background: #000;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        #stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(102, 175, 233, 0.3);
+            position: relative;
+            z-index: 1;
+            color: #fff;
+        }
+
+        h1 {
+            text-align: center;
+            color: #66afe9;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(102, 175, 233, 0.8);
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            color: #87ceeb;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(135, 206, 235, 0.3);
+        }
+
+        .upload-area {
+            border: 2px dashed #66afe9;
+            padding: 30px;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .upload-area:hover {
+            border-color: #4cae4c;
+            background-color: rgba(0, 0, 0, 0.7);
+            box-shadow: 0 0 15px rgba(76, 174, 76, 0.4);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background-color: #66afe9;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            margin: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            background-color: #4cae4c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-danger {
+            background-color: #d9534f;
+        }
+
+        .btn-danger:hover {
+            background-color: #c9302c;
+        }
+
+        #base64Output, #base64Input {
+            width: 100%;
+            height: 200px;
+            padding: 10px;
+            border: 1px solid #66afe9;
+            border-radius: 4px;
+            resize: vertical;
+            font-size: 12px;
+            margin: 10px 0;
+            background: rgba(0, 0, 0, 0.6);
+            color: #eee;
+            caret-color: #66afe9;
+        }
+
+        .preview-area {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #imagePreview {
+            max-width: 100%;
+            max-height: 400px;
+            border: 1px solid rgba(135, 206, 235, 0.3);
+            border-radius: 4px;
+            display: none;
+            margin: 0 auto 15px;
+            box-shadow: 0 0 20px rgba(102, 175, 233, 0.2);
+        }
+
+        .tip {
+            color: #87ceeb;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        /* 小巧点击扩散效果 */
+        .explosion {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            pointer-events: none;
+            z-index: 2;
+            background: radial-gradient(circle, rgba(102, 175, 233, 0.8) 0%, rgba(76, 174, 76, 0.6) 50%, transparent 100%);
+            animation: explode 0.5s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            80% {
+                transform: scale(6);
+                opacity: 0.3;
+            }
+            100% {
+                transform: scale(8);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="stars"></div>
+
+    <div class="container">
+        <h1>图片 ↔ Base64 互转工具</h1>
+        <div class="section">
+            <h2>1. 图片转Base64</h2>
+            <div class="upload-area" id="uploadArea">
+                <p>点击或拖拽图片到此处上传</p>
+                <p class="tip">支持 JPG、PNG、GIF、WebP 等常见图片格式</p>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+            <div>
+                <button class="btn btn-danger" id="clearBtn">清空编码</button>
+                <button class="btn" id="copyBtn">复制Base64编码</button>
+            </div>
+            <textarea id="base64Output" placeholder="图片的Base64编码将显示在这里..."></textarea>
+        </div>
+
+        <div class="section">
+            <h2>2. Base64转图片</h2>
+            <textarea id="base64Input" placeholder="请粘贴Base64编码到这里..."></textarea>
+            <div>
+                <button class="btn" id="convertBtn">转换为图片</button>
+                <button class="btn" id="downloadBtn" style="display: none;">下载图片</button>
+            </div>
+            <div class="preview-area">
+                <img id="imagePreview" alt="图片预览">
+                <p id="previewTip" class="tip"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 生成星空闪烁背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = window.innerWidth < 768 ? 150 : 300;
+            starsContainer.innerHTML = '';
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                const size = Math.random() * 2 + 1;
+                const opacity = Math.random() * 0.8 + 0.2;
+                const delay = Math.random() * 5;
+
+                star.style.cssText = `
+                    position: absolute;
+                    top: ${y}%;
+                    left: ${x}%;
+                    width: ${size}px;
+                    height: ${size}px;
+                    background: #fff;
+                    border-radius: 50%;
+                    opacity: ${opacity};
+                    animation: twinkle ${Math.random() * 3 + 2}s ease-in-out ${delay}s infinite alternate;
+                `;
+                starsContainer.appendChild(star);
+            }
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes twinkle {
+                    from { opacity: 0.2; }
+                    to { opacity: 1; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        window.addEventListener('load', createStars);
+        window.addEventListener('resize', createStars);
+
+        // 点击小巧扩散效果
+        function createExplosion(e) {
+            const x = e.clientX || (e.touches && e.touches[0].clientX);
+            const y = e.clientY || (e.touches && e.touches[0].clientY);
+            const explosion = document.createElement('div');
+            explosion.classList.add('explosion');
+            explosion.style.left = `${x}px`;
+            explosion.style.top = `${y}px`;
+            explosion.style.width = '20px';
+            explosion.style.height = '20px';
+            document.body.appendChild(explosion);
+            setTimeout(() => explosion.remove(), 500);
+        }
+
+        document.addEventListener('click', createExplosion);
+        document.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            createExplosion(e);
+        }, { passive: false });
+
+        // 图片Base64互转逻辑
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const base64Output = document.getElementById('base64Output');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const base64Input = document.getElementById('base64Input');
+        const convertBtn = document.getElementById('convertBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const imagePreview = document.getElementById('imagePreview');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#66afe9';
+            uploadArea.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '#66afe9';
+            uploadArea.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) handleFile(file);
+        });
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                base64Output.value = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        clearBtn.addEventListener('click', () => {
+            base64Output.value = '';
+            fileInput.value = '';
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            if (!base64Output.value) return;
+            await navigator.clipboard.writeText(base64Output.value);
+            alert('Base64编码已复制');
+        });
+
+        convertBtn.addEventListener('click', () => {
+            const base64Str = base64Input.value.trim();
+            if (!base64Str.startsWith('data:image/')) {
+                alert('请输入正确的图片Base64编码');
+                return;
+            }
+            imagePreview.src = base64Str;
+            imagePreview.style.display = 'block';
+            downloadBtn.style.display = 'inline-block';
+            downloadBtn.dataset.base64 = base64Str;
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const base64Str = downloadBtn.dataset.base64;
+            const format = base64Str.match(/data:image\/(\w+);/)?.[1] || 'png';
+            const link = document.createElement('a');
+            link.href = base64Str;
+            link.download = `base64图片_${new Date().getTime()}.${format}`;
+            link.click();
+        });
+    </script>
+</body>
+</html>
